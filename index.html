@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DUSTLINE — physics motocross</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="ui">
+    <!-- ================= HUD ================= -->
+    <div id="hud" class="hidden">
+      <div class="hud-col left">
+        <div class="meter fuel">
+          <span class="lbl">FUEL</span>
+          <div class="bar"><div id="fuel-fill"></div></div>
+          <span id="fuel-num" class="num">100</span>
+        </div>
+        <div class="meter cans">
+          <span class="lbl">CANS</span>
+          <span id="cans-num" class="num">0 / 0</span>
+        </div>
+      </div>
+      <div class="hud-col mid">
+        <div id="lvl-name">—</div>
+        <div class="progress"><div id="prog-fill"></div><div id="prog-dot"></div></div>
+      </div>
+      <div class="hud-col right">
+        <div id="speed-num">0</div>
+        <div id="time-num">0:00.0</div>
+        <div id="hint">ESC pause · R restart · M mute</div>
+      </div>
+    </div>
+
+    <div id="toast-wrap"><div id="toast"></div></div>
+
+    <!-- ================= MAIN MENU ================= -->
+    <div class="screen on" id="s-menu">
+      <div class="menu-inner">
+        <div class="title-wrap">
+          <h1 class="title">DUST<span>LINE</span></h1>
+          <p class="tag">A PHYSICS MOTOCROSS RUN INTO THE SUNSET</p>
+        </div>
+        <div class="menu-buttons">
+          <button class="btn big" id="b-ride">&#9654; RIDE</button>
+          <button class="btn" id="b-levels">LEVELS</button>
+          <button class="btn" id="b-garage">GARAGE</button>
+          <button class="btn ghost" id="b-controls">CONTROLS</button>
+          <button class="btn ghost" id="b-sound">SOUND</button>
+        </div>
+        <p class="foot">planck.js physics · canvas vector art · WASD / arrows</p>
+      </div>
+    </div>
+
+    <!-- ================= LEVEL SELECT ================= -->
+    <div class="screen" id="s-levels">
+      <div class="panel">
+        <button class="btn ghost back" id="b-levels-back">&#8592; BACK</button>
+        <h2>SELECT LEVEL</h2>
+        <div id="level-grid"></div>
+      </div>
+    </div>
+
+    <!-- ================= GARAGE ================= -->
+    <div class="screen" id="s-garage">
+      <div class="panel">
+        <button class="btn ghost back" id="b-garage-back">&#8592; BACK</button>
+        <h2>GARAGE</h2>
+        <div id="bike-cards"></div>
+      </div>
+    </div>
+
+    <!-- ================= CONTROLS ================= -->
+    <div class="screen" id="s-controls">
+      <div class="panel">
+        <button class="btn ghost back" id="b-controls-back">&#8592; BACK</button>
+        <h2>CONTROLS</h2>
+        <div class="keys">
+          <div class="krow"><span><kbd>W</kbd> / <kbd>&#8593;</kbd></span><span>Accelerate</span></div>
+          <div class="krow"><span><kbd>S</kbd> / <kbd>&#8595;</kbd></span><span>Brake · hold at stop to reverse</span></div>
+          <div class="krow"><span><kbd>A</kbd> / <kbd>&#8592;</kbd></span><span>Lean back · lift front wheel · backflip</span></div>
+          <div class="krow"><span><kbd>D</kbd> / <kbd>&#8594;</kbd></span><span>Lean forward · stoppie · frontflip</span></div>
+          <div class="krow"><span><kbd>SPACE</kbd></span><span>Respawn at checkpoint after a crash</span></div>
+          <div class="krow"><span><kbd>R</kbd></span><span>Restart level</span></div>
+          <div class="krow"><span><kbd>ESC</kbd></span><span>Pause</span></div>
+          <div class="krow"><span><kbd>M</kbd></span><span>Mute</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SOUND ================= -->
+    <div class="screen" id="s-sound">
+      <div class="panel">
+        <button class="btn ghost back" id="b-sound-back">&#8592; BACK</button>
+        <h2>SOUND</h2>
+        <div class="sound-row">
+          <span class="lbl">VOLUME</span>
+          <input type="range" id="volume" min="0" max="100" value="80" />
+        </div>
+        <div class="sound-row">
+          <span class="lbl">MUTE</span>
+          <input type="checkbox" id="mute" />
+        </div>
+        <p class="foot">Tip: press <kbd>M</kbd> in game to mute instantly.</p>
+      </div>
+    </div>
+
+    <!-- ================= PAUSE ================= -->
+    <div class="screen dim" id="s-pause">
+      <div class="panel small">
+        <h2>PAUSED</h2>
+        <div class="menu-buttons">
+          <button class="btn big" id="b-resume">RESUME</button>
+          <button class="btn" id="b-restart">RESTART</button>
+          <button class="btn ghost" id="b-pause-menu">MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= GAME OVER ================= -->
+    <div class="screen dim red" id="s-over">
+      <div class="panel small">
+        <h2 id="over-title">CRASHED</h2>
+        <p id="over-cause" class="cause">—</p>
+        <p id="over-tip" class="tip"></p>
+        <div class="menu-buttons">
+          <button class="btn big" id="b-again">RESPAWN <span class="kbd-inline">SPACE</span></button>
+          <button class="btn ghost" id="b-over-menu">MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= LEVEL COMPLETE ================= -->
+    <div class="screen dim warm" id="s-complete">
+      <div class="panel small">
+        <h2 id="comp-title">LEVEL COMPLETE</h2>
+        <div class="stars" id="comp-stars"></div>
+        <div class="stats" id="comp-stats"></div>
+        <div class="menu-buttons">
+          <button class="btn big" id="b-next">NEXT LEVEL</button>
+          <button class="btn" id="b-replay">REPLAY</button>
+          <button class="btn ghost" id="b-comp-menu">MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TUTORIAL ================= -->
+    <div class="screen" id="s-tutorial">
+      <div class="panel small tutorial">
+        <h2>RIDE THE DUSTLINE</h2>
+        <div class="keys compact">
+          <div class="krow"><span><kbd>W</kbd></span><span>Accelerate</span></div>
+          <div class="krow"><span><kbd>S</kbd></span><span>Brake</span></div>
+          <div class="krow"><span><kbd>A</kbd> <kbd>D</kbd></span><span>Lean back / forward — wheelies &amp; air flips</span></div>
+        </div>
+        <p class="tip">Watch your fuel. Land on your wheels, not your head.</p>
+        <p class="pressany">PRESS ANY KEY TO RIDE</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
